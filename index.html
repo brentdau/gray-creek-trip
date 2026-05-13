@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gray Creek, BC — Two-Page Trip Brief</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root {
+    --paper: #f4f1ea;
+    --card: #ffffff;
+    --soft: #ece7d9;
+    --ink: #1f2a24;
+    --muted: #5a6660;
+    --rule: #d8d2c4;
+    --forest: #3a5a40;
+    --earth: #a8763e;
+    --lake: #5b7d8a;
+    --blue: #2f6fbc;
+    --green: #2f8f5b;
+    --red: #bd4b42;
+    --serif: "Cormorant Garamond", Georgia, serif;
+    --sans: "Inter Tight", "Helvetica Neue", system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.4;
+  }
+
+  .sheet {
+    width: 8.5in;
+    min-height: 11in;
+    margin: 0 auto 0.35in auto;
+    padding: 0.48in;
+    background: var(--paper);
+  }
+
+  .sheet + .sheet {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  .masthead {
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 0.2in;
+    margin-bottom: 0.28in;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.25in;
+  }
+
+  h1 {
+    font-family: var(--serif);
+    font-size: 34pt;
+    line-height: 0.95;
+    font-weight: 500;
+    margin: 0;
+  }
+
+  h1 em,
+  h2 em { color: var(--lake); font-style: italic; }
+
+  .sub {
+    font-family: var(--serif);
+    font-size: 13pt;
+    color: var(--muted);
+    font-style: italic;
+    margin-top: 0.08in;
+  }
+
+  .meta {
+    text-align: right;
+    color: var(--muted);
+    font-size: 7.8pt;
+    letter-spacing: 0.18em;
+    line-height: 1.55;
+    text-transform: uppercase;
+    min-width: 1.65in;
+  }
+
+  .meta strong {
+    color: var(--forest);
+    font-weight: 600;
+  }
+
+  .eyebrow {
+    color: var(--forest);
+    font-size: 7.8pt;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 0.08in;
+  }
+
+  h2 {
+    font-family: var(--serif);
+    font-weight: 500;
+    font-size: 23pt;
+    line-height: 1.02;
+    margin: 0 0 0.08in 0;
+  }
+
+  h3 {
+    font-family: var(--serif);
+    font-size: 15pt;
+    font-weight: 500;
+    margin: 0 0 0.05in 0;
+  }
+
+  p {
+    margin: 0.05in 0;
+    color: var(--muted);
+    font-size: 9.3pt;
+  }
+
+  .lede {
+    font-family: var(--serif);
+    font-size: 13pt;
+    color: var(--muted);
+    font-style: italic;
+    line-height: 1.28;
+    max-width: 6.8in;
+    margin-bottom: 0.22in;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.16in;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.14in;
+  }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    padding: 0.15in 0.17in;
+  }
+
+  .panel.tight { padding: 0.12in 0.14in; }
+
+  .weather {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--card);
+    border: 1px solid var(--rule);
+    font-size: 8.7pt;
+    margin-bottom: 0.18in;
+  }
+
+  .weather th,
+  .weather td {
+    text-align: left;
+    padding: 0.08in 0.09in;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .weather th {
+    background: var(--soft);
+    color: var(--muted);
+    font-size: 6.8pt;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+  }
+
+  .weather tr:last-child td { border-bottom: none; }
+
+  .small-list {
+    margin: 0.05in 0 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .small-list li {
+    border-top: 1px dotted var(--rule);
+    padding: 0.07in 0 0.055in 0;
+    font-size: 8.6pt;
+    color: var(--muted);
+  }
+
+  .small-list li:first-child { border-top: none; padding-top: 0; }
+  .small-list strong { color: var(--ink); font-weight: 600; }
+
+  .callout {
+    margin-top: 0.16in;
+    background: var(--soft);
+    border-left: 3px solid var(--earth);
+    padding: 0.11in 0.14in;
+    color: var(--muted);
+    font-size: 8.8pt;
+  }
+
+  .route-layout {
+    display: grid;
+    grid-template-columns: 4.55in 2.75in;
+    gap: 0.18in;
+    align-items: start;
+  }
+
+  .map-panel {
+    background: #18221f;
+    border: 1px solid var(--rule);
+    padding: 0.1in;
+    position: relative;
+  }
+
+  .route-map {
+    display: block;
+    width: 100%;
+    height: 5.55in;
+    background: #18221f;
+  }
+
+  .leaflet-container {
+    font-family: var(--sans);
+    background: #18221f;
+  }
+
+  .leaflet-control-attribution {
+    font-size: 6.5pt;
+  }
+
+  .map-chip {
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(31, 42, 36, 0.18);
+    color: var(--ink);
+    font-size: 7.5pt;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    padding: 0.045in 0.065in;
+    text-transform: uppercase;
+    box-shadow: 0 1px 5px rgba(0, 0, 0, 0.22);
+  }
+
+  .map-label {
+    background: rgba(255, 255, 255, 0.86);
+    border: 1px solid rgba(31, 42, 36, 0.16);
+    color: var(--ink);
+    font-size: 7.5pt;
+    font-weight: 600;
+    padding: 0.025in 0.045in;
+    white-space: nowrap;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.24);
+  }
+
+  .map-loading {
+    align-items: center;
+    color: rgba(255,255,255,0.76);
+    display: flex;
+    font-size: 9pt;
+    height: 100%;
+    justify-content: center;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .route-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--card);
+    border: 1px solid var(--rule);
+    font-size: 8pt;
+    margin-bottom: 0.12in;
+  }
+
+  .route-table th,
+  .route-table td {
+    padding: 0.07in 0.075in;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+    text-align: left;
+  }
+
+  .route-table th {
+    background: var(--soft);
+    color: var(--muted);
+    font-size: 6.4pt;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .route-table tr:last-child td { border-bottom: none; }
+
+  .route-name {
+    display: inline-block;
+    font-family: var(--serif);
+    font-size: 10.5pt;
+    color: var(--ink);
+  }
+
+  .swatch {
+    display: inline-block;
+    width: 0.09in;
+    height: 0.09in;
+    border-radius: 50%;
+    margin-right: 0.045in;
+    vertical-align: -0.01in;
+  }
+
+  .blue { background: var(--blue); }
+  .green { background: var(--green); }
+  .red { background: var(--red); }
+
+  .route-brief {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    padding: 0.095in 0.11in;
+    margin-bottom: 0.1in;
+  }
+
+  .route-brief h3 {
+    font-size: 13pt;
+    margin-bottom: 0.03in;
+  }
+
+  .route-brief p {
+    font-size: 8.2pt;
+    line-height: 1.32;
+  }
+
+  .time-note {
+    background: var(--soft);
+    border-left: 3px solid var(--earth);
+    color: var(--muted);
+    font-size: 7.7pt;
+    line-height: 1.3;
+    margin-bottom: 0.11in;
+    padding: 0.075in 0.09in;
+  }
+
+  footer {
+    border-top: 1px solid var(--rule);
+    margin-top: 0.18in;
+    padding-top: 0.08in;
+    text-align: center;
+    color: var(--muted);
+    font-size: 7.8pt;
+    font-style: italic;
+  }
+
+  @media screen and (max-width: 900px) {
+    .sheet {
+      width: 100%;
+      min-height: auto;
+      padding: 1rem;
+    }
+    .masthead,
+    .route-layout,
+    .grid-2,
+    .grid-3 {
+      grid-template-columns: 1fr;
+      display: grid;
+    }
+    .masthead { align-items: start; }
+    .meta { text-align: left; }
+    .route-map { height: 520px; }
+  }
+
+  @media print {
+    @page { size: letter; margin: 0; }
+    body { background: #fff; }
+    .sheet {
+      width: 8.5in;
+      min-height: 11in;
+      margin: 0;
+      overflow: hidden;
+    }
+  }
+</style>
+</head>
+<body>
+
+<main class="sheet">
+  <header class="masthead">
+    <div>
+      <h1>Gray Creek, <em>British Columbia</em>.</h1>
+      <div class="sub">A compact trip brief for Kootenay Lake’s east shore.</div>
+    </div>
+    <div class="meta">
+      <strong>Destination</strong><br>
+      14868 BC-3A<br>
+      Gray Creek, BC<br>
+      <br>
+      <strong>Window</strong><br>
+      Jul 15 - Aug 5
+    </div>
+  </header>
+
+  <section>
+    <div class="eyebrow">Page 1 · Place Notes</div>
+    <h2>Lake weather, local trails, and easy days <em>from the house</em>.</h2>
+    <p class="lede">
+      Gray Creek sits around 1,950 ft on Kootenay Lake’s eastern shore, tucked
+      between the Selkirks and Purcells. Mid-July into early August is the warm,
+      dry center of the season: lake days, ridge hikes, ferry runs to Nelson,
+      and enough nearby provisions that the trip can stay pleasantly un-fussy.
+    </p>
+
+    <table class="weather">
+      <thead>
+        <tr>
+          <th>Period</th>
+          <th>Air</th>
+          <th>Lake</th>
+          <th>Rain</th>
+          <th>Character</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Jul 15-21</td>
+          <td>71 / 48 F</td>
+          <td>64-67 F</td>
+          <td>22%</td>
+          <td>Climbing in; lake warming fast.</td>
+        </tr>
+        <tr>
+          <td>Jul 22-28</td>
+          <td>73 / 50 F</td>
+          <td>67-70 F</td>
+          <td>18%</td>
+          <td>Peak summer; comfortable swimming.</td>
+        </tr>
+        <tr>
+          <td>Jul 29-Aug 5</td>
+          <td>74 / 50 F</td>
+          <td>69-72 F</td>
+          <td>15-16%</td>
+          <td>Hottest, driest stretch; lake at peak.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="grid-3">
+      <div class="panel tight">
+        <h3>Close Walks</h3>
+        <ul class="small-list">
+          <li><strong>Pilot Bay Lighthouse</strong> for a fast historic lookout.</li>
+          <li><strong>Crawford Creek Wetlands</strong> for ponds, boardwalks, beach, and dog-friendly wandering.</li>
+          <li><strong>Riondel Heritage Trail</strong> for mining history, old-growth cedars, and lake views.</li>
+          <li><strong>Trans Canada Trail</strong> between Crawford Bay and Gray Creek for forest, bluffs, and flexible mileage.</li>
+        </ul>
+      </div>
+
+      <div class="panel tight">
+        <h3>Full-Day Hikes</h3>
+        <ul class="small-list">
+          <li><strong>Plaid Lake / Mt. Crawford</strong> is the signature local climb: alpine views, razorback ridge, and a rougher approach road.</li>
+          <li><strong>Sphinx Mountain</strong> brings the biggest immediate-area views over Gray Creek Pass.</li>
+          <li><strong>Gray Creek Pass alpine</strong> opens the high-country option; confirm road conditions at the Gray Creek Store.</li>
+        </ul>
+      </div>
+
+      <div class="panel tight">
+        <h3>Regional Hikes</h3>
+        <ul class="small-list">
+          <li><strong>Kokanee Lake / Sapphire Lakes</strong> are the classic Kokanee Glacier alpine days.</li>
+          <li><strong>Pulpit Rock and Flagpole</strong> pair naturally with a Nelson lunch.</li>
+          <li><strong>Idaho Peak</strong> is the high-reward fire-lookout walk above Slocan Lake.</li>
+          <li><strong>Monica Meadows</strong> is the north-end wildflower and alpine-lake favorite.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top: 0.16in;">
+      <div class="panel">
+        <h3>House Base</h3>
+        <p>The house already has the beach and kayaks, so the lake does not need to become an outing. Crawford Bay Market is the day-to-day grocery anchor five minutes away; Creston is the bigger provisions run about an hour south. Kokanee Springs is the championship golf day, and Riondel is the relaxed nine-hole option.</p>
+      </div>
+      <div class="panel">
+        <h3>Dog / Safety Notes</h3>
+        <p>Most local half-day hikes work well on leash. Kokanee Glacier Provincial Park does not allow dogs anywhere, so the biggest alpine hikes need a separate plan for the vizsla. Black bears are active across the region in July and August; use leash discipline and carry bear spray on remote trails.</p>
+      </div>
+    </div>
+
+    <div class="callout">
+      Weather figures are modeled regional norms for the July 15-August 5 window; expect day-to-day variation, especially in smoky years or after mountain weather shifts.
+    </div>
+  </section>
+
+  <footer>Gray Creek Trip Brief · Page 1 · Destination, weather, trails, provisions, and dog planning.</footer>
+</main>
+
+<main class="sheet">
+  <header class="masthead">
+    <div>
+      <h1>Three Roads <em>North</em>.</h1>
+      <div class="sub">Farmers Branch, Texas to Gray Creek, BC — 2026 route comparison.</div>
+    </div>
+    <div class="meta">
+      <strong>Frame</strong><br>
+      Scenic travel page<br>
+      <br>
+      <strong>Visual</strong><br>
+      Satellite route map
+    </div>
+  </header>
+
+  <section>
+    <div class="eyebrow">Page 2 · The Drive</div>
+    <h2>A western fan across <em>desert, plains, and Rockies</em>.</h2>
+    <p class="lede">
+      Blue is the grand scenic swing, green is the faster drive, and red follows
+      the eastern face of the Rockies toward Glacier Park, Fernie, and the
+      Canadian crossing.
+    </p>
+
+    <div class="route-layout">
+      <div class="map-panel">
+        <div id="routeMap" class="route-map" role="img" aria-label="Satellite map with the western scenic, faster drive, and eastern Rockies Glacier Park routes highlighted.">
+          <div class="map-loading">Loading satellite map</div>
+        </div>
+      </div>
+
+      <div>
+        <table class="route-table">
+          <thead>
+            <tr><th>Route</th><th>Miles</th><th>Time</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="swatch blue"></span><span class="route-name">Western Scenic</span><br>Albuquerque, Taos, Moab, Richland</td>
+              <td>2,412</td>
+              <td>37 hr 15 min</td>
+            </tr>
+            <tr>
+              <td><span class="swatch green"></span><span class="route-name">Faster Drive</span><br>Denver, Casper, Missoula, Creston</td>
+              <td>1,836</td>
+              <td>28 hr 40 min</td>
+            </tr>
+            <tr>
+              <td><span class="swatch red"></span><span class="route-name">Eastern Rockies - Glacier Park</span><br>Denver, Great Falls, St. Mary, Fernie</td>
+              <td>1,898</td>
+              <td>30 hr 50 min</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="time-note">
+          Mileage and drive times are 2026 Google Maps planning estimates using
+          the listed waypoints. The satellite map uses waypoint-based road
+          geometry for visual comparison.
+        </div>
+
+        <div class="route-brief">
+          <h3><span class="swatch blue"></span>Western Scenic</h3>
+          <p>The grand-tour route: desert light, Taos, red rock, Moab as the optional flourish, then a long reach to the Columbia River basin before turning north.</p>
+          <p><strong>Moab / Arches:</strong> about +48 miles and +1 hr 45 min.</p>
+        </div>
+        <div class="route-brief">
+          <h3><span class="swatch green"></span>Faster Drive</h3>
+          <p>The cleanest drive: fast roads, fewer scenic digressions, and the least wheel time. It keeps the mountain drama mostly for the northern finish.</p>
+          <p><strong>Character:</strong> roughly 85% high-speed interstate and major corridor driving.</p>
+        </div>
+        <div class="route-brief">
+          <h3><span class="swatch red"></span>Eastern Rockies - Glacier Park</h3>
+          <p>The Glacier-facing choice: high plains, big-sky Montana, St. Mary, Roosville, and Hwy 3 through Fernie into the Canadian Rockies.</p>
+          <p><strong>Going-to-the-Sun Road:</strong> bucket-list worthy, but adds about 3 hours.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>Gray Creek Trip Brief · Page 2 · Satellite basemap with waypoint-based road geometry; table uses 2026 Google Maps mileage and drive-time estimates.</footer>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="gray-creek-route-data.js"></script>
+<script>
+  const routeMapElement = document.getElementById("routeMap");
+
+  if (routeMapElement && window.L && window.GRAY_CREEK_ROUTES) {
+    const map = L.map(routeMapElement, {
+      zoomControl: false,
+      attributionControl: true,
+      scrollWheelZoom: false,
+      dragging: true,
+      tap: false
+    });
+
+    L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      {
+        maxZoom: 18,
+        attribution: "Tiles: Esri, Maxar, Earthstar Geographics"
+      }
+    ).addTo(map);
+
+    L.tileLayer(
+      "https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+      {
+        maxZoom: 18,
+        opacity: 0.72,
+        attribution: "Labels: Esri"
+      }
+    ).addTo(map);
+
+    const allBounds = L.latLngBounds([]);
+
+    Object.values(window.GRAY_CREEK_ROUTES).forEach((route) => {
+      const latLngs = route.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+      latLngs.forEach((point) => allBounds.extend(point));
+
+      L.polyline(latLngs, {
+        color: "#ffffff",
+        weight: 9,
+        opacity: 0.82,
+        lineCap: "round",
+        lineJoin: "round"
+      }).addTo(map);
+
+      L.polyline(latLngs, {
+        color: route.color,
+        weight: 5,
+        opacity: 0.96,
+        lineCap: "round",
+        lineJoin: "round"
+      }).bindTooltip(`${route.label}: ${route.suppliedMiles.toLocaleString()} mi · ${route.suppliedTime}`, {
+        sticky: true
+      }).addTo(map);
+    });
+
+    const stops = [
+      ["Farmers Branch, TX", 32.9265, -96.8961],
+      ["Albuquerque", 35.0844, -106.6504],
+      ["Taos", 36.4072, -105.5731],
+      ["Moab option", 38.5733, -109.5498],
+      ["Denver", 39.7392, -104.9903],
+      ["Great Falls", 47.5053, -111.3008],
+      ["St. Mary / Glacier", 48.7433, -113.4295],
+      ["Missoula", 46.8721, -113.9940],
+      ["Fernie", 49.5042, -115.0631],
+      ["Creston", 49.0955, -116.5135],
+      ["Gray Creek, BC", 49.635, -116.789]
+    ];
+
+    stops.forEach(([name, lat, lng]) => {
+      L.circleMarker([lat, lng], {
+        radius: name.includes("Gray Creek") ? 5 : 3.6,
+        color: "#ffffff",
+        weight: 1.5,
+        fillColor: name.includes("Gray Creek") ? "#5b7d8a" : "#1f2a24",
+        fillOpacity: 0.95
+      }).addTo(map).bindTooltip(name, { direction: "top", className: "map-label" });
+    });
+
+    const chip = L.control({ position: "topright" });
+    chip.onAdd = function () {
+      const div = L.DomUtil.create("div", "map-chip");
+      div.innerHTML = "Satellite basemap";
+      return div;
+    };
+    chip.addTo(map);
+
+    map.fitBounds(allBounds, { padding: [16, 16] });
+    setTimeout(() => map.invalidateSize(), 200);
+  }
+</script>
+</body>
+</html>
